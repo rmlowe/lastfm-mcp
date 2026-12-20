@@ -45,9 +45,13 @@ Run `npm run dev` and connect an MCP client to `http://localhost:8787/mcp` with 
 
 Tests use offline fixtures: data validation, error sanitization, bounded requests, MCP handshake/tool calls, signed Access JWTs and native workerd request options. They do not validate live Last.fm data or a deployed client's OAuth flow. CI runs installation, dependency audit, tests and a deployment dry run; it does not deploy.
 
-Dependencies and scoped MCP overrides start from the tested TfL Worker lockfile. The overrides keep the Agents package's transitive MCP client/SDK on the patched versions used there. Review these overrides when upgrading Agents. Binary install approvals cover the pinned esbuild and workerd versions; update them alongside those packages if npm asks.
+[MCP Worker Kit](https://github.com/rmlowe/mcp-worker-kit) handles the MCP transport, authentication, origin checks and response headers. This Worker registers the listening profile tool and owns all Last.fm API calls. The kit is pinned to a Git commit. When upgrading, update the pin and lockfile together and run the tests and dry run.
 
 ## Deploy and connect
+
+**Existing deployments** — Before deploying, check that your local Wrangler configuration preserves the live authentication mode, team domain, Last.fm application audience and default user. The disabled bootstrap configuration below would take an existing connector offline.
+
+### First deployment
 
 The checked-in configuration uses `MCP_AUTH_MODE=disabled`: all requests return 404 until authentication is configured. The Worker verifies authentication independently of the Access edge. Preview URLs are explicitly disabled.
 
@@ -80,4 +84,4 @@ Last.fm requests use a fixed HTTPS host, a 10-second timeout per request and man
 - [Last.fm user.getTopArtists](https://www.last.fm/api/show/user.getTopArtists)
 - [Last.fm user.getTopTracks](https://www.last.fm/api/show/user.getTopTracks)
 - [Last.fm API terms](https://www.last.fm/api/tos)
-- [TfL Worker](https://github.com/rmlowe/tfl-mcp), the basis for the MCP transport and authentication
+- [TfL Worker](https://github.com/rmlowe/tfl-mcp), another consumer of MCP Worker Kit
