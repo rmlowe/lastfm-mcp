@@ -7,7 +7,9 @@
   "compatibility_date": "2026-10-10",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
-    "MCP_AUTH_MODE": "disabled",
+    "MCP_AUTH_MODE": "access",
+    "MCP_ACCESS_TEAM_DOMAIN": "https://frosty-poetry-2e73.cloudflareaccess.com",
+    "MCP_ACCESS_AUD": "dd3a0ae72cdbe2f87a5d424343be5265feb1684bf968a9a895cb12146d36940f",
     "LASTFM_DEFAULT_USER": "rmlowe"
   },
   "secrets": { "required": ["LASTFM_API_KEY"] },

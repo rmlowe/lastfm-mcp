@@ -45,11 +45,15 @@ Run `npm run dev` and connect an MCP client to `http://localhost:8787/mcp` with 
 
 Tests use offline fixtures: data validation, error sanitization, bounded requests, MCP handshake/tool calls, signed Access JWTs and native workerd request options. They do not validate live Last.fm data or a deployed client's OAuth flow. CI runs installation, dependency audit, tests and a deployment dry run; it does not deploy.
 
-Dependencies and scoped MCP overrides start from the tested TfL Worker lockfile. The overrides keep the Agents package's transitive MCP client/SDK on the patched versions used there. Review these overrides when upgrading Agents. Binary install approvals cover the pinned esbuild and workerd versions; update them alongside those packages if npm asks.
+[MCP Worker Kit](https://github.com/rmlowe/mcp-worker-kit) handles the MCP transport, authentication, origin checks and response headers. This Worker registers the listening profile tool and owns all Last.fm API calls. The kit is pinned to a Git commit. When upgrading, update the pin and lockfile together and run the tests and dry run.
 
 ## Deploy and connect
 
-The checked-in configuration uses `MCP_AUTH_MODE=disabled`: all requests return 404 until authentication is configured. The Worker verifies authentication independently of the Access edge. Preview URLs are explicitly disabled.
+The checked-in configuration uses Cloudflare Access for the existing Last.fm Worker. To update this deployment, preserve the Access settings and the existing `LASTFM_API_KEY` secret, then run `npm run deploy`. The Worker verifies authentication independently of the Access edge. Preview URLs are disabled.
+
+### First deployment to a different account
+
+Before publishing, replace the checked-in `vars` with `{"MCP_AUTH_MODE": "disabled", "LASTFM_DEFAULT_USER": "your-username"}`. This returns 404 until you configure your own Access application.
 
 1. Authenticate with `npx wrangler login`.
 2. Run `npx wrangler secret put LASTFM_API_KEY` and enter the API key privately. Allow Wrangler to create `lastfm-mcp` if prompted.
@@ -62,12 +66,12 @@ The checked-in configuration uses `MCP_AUTH_MODE=disabled`: all requests return 
      "MCP_AUTH_MODE": "access",
      "MCP_ACCESS_TEAM_DOMAIN": "https://YOUR-TEAM.cloudflareaccess.com",
      "MCP_ACCESS_AUD": "YOUR-LASTFM-APPLICATION-AUD",
-     "LASTFM_DEFAULT_USER": "rmlowe"
+     "LASTFM_DEFAULT_USER": "your-username"
    }
    ```
 
 6. Run `npm run deploy` again. Add `https://<your-worker-hostname>/mcp` to your MCP client and sign in through Access.
-7. Ask for your top artists and tracks for `1month`, then `overall`. Compare the first few names and counts against your Last.fm profile for those periods. Confirm that the returned user is `rmlowe`, coverage is reported, and the cross-period recommendation prompt works.
+7. Ask for your top artists and tracks for `1month`, then `overall`. Compare the first few names and counts against your Last.fm profile for those periods. Confirm that the returned user matches your configured username, coverage is reported, and the cross-period recommendation prompt works.
 
 Keep the authentication variables in Wrangler configuration so later deployments preserve them. The team domain includes `https://` and no trailing slash. The AUD and team domain are configuration, not secrets. The API key stays in the Worker secret store. Connecting additional clients may require adding their callback URLs to the Access application's managed OAuth settings.
 
@@ -80,4 +84,4 @@ Last.fm requests use a fixed HTTPS host, a 10-second timeout per request and man
 - [Last.fm user.getTopArtists](https://www.last.fm/api/show/user.getTopArtists)
 - [Last.fm user.getTopTracks](https://www.last.fm/api/show/user.getTopTracks)
 - [Last.fm API terms](https://www.last.fm/api/tos)
-- [TfL Worker](https://github.com/rmlowe/tfl-mcp), the basis for the MCP transport and authentication
+- [TfL Worker](https://github.com/rmlowe/tfl-mcp), another consumer of MCP Worker Kit
