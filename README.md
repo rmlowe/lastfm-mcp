@@ -49,11 +49,11 @@ Tests use offline fixtures: data validation, error sanitization, bounded request
 
 ## Deploy and connect
 
-**Existing deployments** — Before deploying, check that your local Wrangler configuration preserves the live authentication mode, team domain, Last.fm application audience and default user. The disabled bootstrap configuration below would take an existing connector offline.
+The checked-in configuration uses Cloudflare Access for the existing Last.fm Worker. To update this deployment, preserve the Access settings and the existing `LASTFM_API_KEY` secret, then run `npm run deploy`. The Worker verifies authentication independently of the Access edge. Preview URLs are disabled.
 
-### First deployment
+### First deployment to a different account
 
-The checked-in configuration uses `MCP_AUTH_MODE=disabled`: all requests return 404 until authentication is configured. The Worker verifies authentication independently of the Access edge. Preview URLs are explicitly disabled.
+Before publishing, replace the checked-in `vars` with `{"MCP_AUTH_MODE": "disabled", "LASTFM_DEFAULT_USER": "your-username"}`. This returns 404 until you configure your own Access application.
 
 1. Authenticate with `npx wrangler login`.
 2. Run `npx wrangler secret put LASTFM_API_KEY` and enter the API key privately. Allow Wrangler to create `lastfm-mcp` if prompted.
@@ -66,12 +66,12 @@ The checked-in configuration uses `MCP_AUTH_MODE=disabled`: all requests return 
      "MCP_AUTH_MODE": "access",
      "MCP_ACCESS_TEAM_DOMAIN": "https://YOUR-TEAM.cloudflareaccess.com",
      "MCP_ACCESS_AUD": "YOUR-LASTFM-APPLICATION-AUD",
-     "LASTFM_DEFAULT_USER": "rmlowe"
+     "LASTFM_DEFAULT_USER": "your-username"
    }
    ```
 
 6. Run `npm run deploy` again. Add `https://<your-worker-hostname>/mcp` to your MCP client and sign in through Access.
-7. Ask for your top artists and tracks for `1month`, then `overall`. Compare the first few names and counts against your Last.fm profile for those periods. Confirm that the returned user is `rmlowe`, coverage is reported, and the cross-period recommendation prompt works.
+7. Ask for your top artists and tracks for `1month`, then `overall`. Compare the first few names and counts against your Last.fm profile for those periods. Confirm that the returned user matches your configured username, coverage is reported, and the cross-period recommendation prompt works.
 
 Keep the authentication variables in Wrangler configuration so later deployments preserve them. The team domain includes `https://` and no trailing slash. The AUD and team domain are configuration, not secrets. The API key stays in the Worker secret store. Connecting additional clients may require adding their callback URLs to the Access application's managed OAuth settings.
 
